@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Clock + Stopwatch</title>
+<style>
+  /* ===== Reset & Body ===== */
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Roboto Mono', monospace; }
+  body {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    background: linear-gradient(135deg, #fbc2eb, #a6c1ee);
+    flex-direction: column;
+    gap: 50px;
+  }
+
+  /* ===== Container ===== */
+  .container {
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    gap: 50px;
+  }
+
+  /* ===== Glassmorphism Boxes ===== */
+  .clock-container, .stopwatch-container {
+    backdrop-filter: blur(15px);
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    width: 320px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    transition: transform 0.3s;
+  }
+  .clock-container:hover, .stopwatch-container:hover {
+    transform: translateY(-5px);
+  }
+
+  /* ===== Clock & Stopwatch Display ===== */
+  #clock, #stopwatch {
+    font-size: 2.8em;
+    margin: 20px 0;
+    font-weight: bold;
+    color: #4a148c;
+    text-shadow: 1px 1px 5px rgba(0,0,0,0.2);
+  }
+
+  /* ===== Buttons ===== */
+  .buttons {
+    display:flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap:10px;
+  }
+
+  button {
+    padding: 10px 20px;
+    border:none;
+    border-radius: 12px;
+    cursor:pointer;
+    font-weight:bold;
+    color:#fff;
+    background: linear-gradient(45deg, #ff6ec4, #7873f5);
+    transition: all 0.3s ease;
+  }
+  button:hover {
+    background: linear-gradient(45deg, #ff85d3, #8c8efc);
+    transform: scale(1.05);
+  }
+
+  /* ===== Lap List ===== */
+  #laps {
+    margin-top: 15px;
+    list-style:none;
+    max-height:150px;
+    overflow-y:auto;
+    padding:0;
+  }
+
+  #laps li {
+    background: rgba(255,255,255,0.3);
+    margin:5px 0;
+    padding:8px 12px;
+    border-radius: 10px;
+    color: #4a148c;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  /* ===== Responsive ===== */
+  @media(max-width:350px){
+    .clock-container, .stopwatch-container{ width:90%; padding:20px; }
+    #clock, #stopwatch{ font-size:2em; }
+    button{ padding:8px 15px; font-size:0.9em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Digital Clock -->
+  <div class="clock-container">
+    <h2>Digital Clock</h2>
+    <div id="clock">00:00:00 AM</div>
+  </div>
+
+  <!-- Stopwatch -->
+  <div class="stopwatch-container">
+    <h2>Stopwatch</h2>
+    <div id="stopwatch">00:00:00.00</div>
+    <div class="buttons">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn">Reset</button>
+      <button id="lapBtn">Lap</button>
+    </div>
+    <ul id="laps"></ul>
+  </div>
+
+</div>
+
+<script>
+  // ===== CLOCK ===== //
+  function updateClock() {
+    const clock = document.getElementById('clock');
+    let now = new Date();
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    let seconds = now.getSeconds();
+    let ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    hours = hours < 10 ? '0'+hours : hours;
+    minutes = minutes < 10 ? '0'+minutes : minutes;
+    seconds = seconds < 10 ? '0'+seconds : seconds;
+    clock.textContent = `${hours}:${minutes}:${seconds} ${ampm}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ===== STOPWATCH ===== //
+  let swHours = 0, swMinutes = 0, swSeconds = 0, swMilliseconds = 0;
+  let interval;
+  let running = false;
+  let laps = [];
+
+  const stopwatch = document.getElementById('stopwatch');
+  const lapsList = document.getElementById('laps');
+
+  function updateStopwatchDisplay() {
+    let h = swHours < 10 ? '0'+swHours : swHours;
+    let m = swMinutes < 10 ? '0'+swMinutes : swMinutes;
+    let s = swSeconds < 10 ? '0'+swSeconds : swSeconds;
+    let ms = swMilliseconds < 10 ? '0'+swMilliseconds : swMilliseconds;
+    stopwatch.textContent = `${h}:${m}:${s}.${ms}`;
+  }
+
+  function startStopwatch() {
+    if(!running){
+      running = true;
+      interval = setInterval(()=>{
+        swMilliseconds++;
+        if(swMilliseconds >=100){ swMilliseconds=0; swSeconds++; }
+        if(swSeconds>=60){ swSeconds=0; swMinutes++; }
+        if(swMinutes>=60){ swMinutes=0; swHours++; }
+        updateStopwatchDisplay();
+      },10);
+    }
+  }
+
+  function pauseStopwatch(){ running=false; clearInterval(interval); }
+
+  function resetStopwatch(){
+    running=false;
+    clearInterval(interval);
+    swHours=swMinutes=swSeconds=swMilliseconds=0;
+    laps=[];
+    lapsList.innerHTML='';
+    updateStopwatchDisplay();
+  }
+
+  function lapStopwatch(){
+    if(running){
+      laps.push(stopwatch.textContent);
+      let li = document.createElement('li');
+      li.textContent = `Lap ${laps.length}: ${stopwatch.textContent}`;
+      lapsList.appendChild(li);
+    }
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startStopwatch);
+  document.getElementById('pauseBtn').addEventListener('click', pauseStopwatch);
+  document.getElementById('resetBtn').addEventListener('click', resetStopwatch);
+  document.getElementById('lapBtn').addEventListener('click', lapStopwatch);
+</script>
+</body>
+</html>
